@@ -1,6 +1,6 @@
 {
   "name": "@mokrueger/pronunciada",
-  "version": "1.4.0-adapter.1",
+  "version": "1.4.0-adapter.4",
   "description": "Pronunciation scoring in the browser and Node: per sound, word and sentence, 10 languages, 52 MB model, runs on the device",
   "type": "module",
   "main": "./index.mjs",

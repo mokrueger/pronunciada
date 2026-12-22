@@ -7,6 +7,7 @@
 
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "pronunciada/csrc/pronunciation-acoustic-model.h"
@@ -74,6 +75,11 @@ struct SoundScore {
   // evidence behind the score (natural-log likelihood ratios)
   double llr_sub = 0.0;
   double llr_del = 0.0;
+  // Optional Korean identity evidence. A negative margin favors the rival.
+  std::string expected_class;
+  std::string rival_class;
+  double identity_margin = 0.0;
+  std::vector<std::pair<std::string, float>> class_probs;
 };
 
 struct SyllableScore {

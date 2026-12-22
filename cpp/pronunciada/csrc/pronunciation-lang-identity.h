@@ -29,7 +29,11 @@ class LangIdentity {
 
   // Per sound: evidence (NaN where not judged) and the class ("" = none).
   void Evidence(const Target &target, const SoundVectors &sv,
-                std::vector<double> *s, std::vector<std::string> *cls) const;
+                std::vector<double> *s, std::vector<std::string> *cls,
+                std::vector<std::string> *rivals = nullptr,
+                std::vector<std::vector<float>> *posteriors = nullptr) const;
+
+  const std::vector<std::string> &ClassNames() const { return classes_; }
 
   // German: the word factor (1 above a knee, down to a floor); false when no
   // sound of the word is judged.

@@ -15,7 +15,23 @@ export interface ScorerOptions {
   locateFile?: (name: string) => string;
 }
 
-export interface PhoneScore { ipa: string; prob: number; start: number; end: number; [key: string]: unknown }
+export interface PhoneScore {
+  ipa: string;
+  prob: number;
+  start: number;
+  end: number;
+  /** Korean identity head. Omitted on unjudged or missing sounds. */
+  expected_class?: string;
+  /** Highest-scoring non-target Korean class, even when the target wins. */
+  rival_class?: string;
+  /** Natural log of target support divided by rival support. Negative favors the rival. */
+  identity_margin?: number;
+  /** Winning Korean class. Omitted on a tie. This is a model estimate. */
+  predicted_class?: string;
+  /** Full Korean identity softmax, keyed by class. Independent of acceptability. */
+  class_probs?: Record<string, number>;
+  [key: string]: unknown;
+}
 export interface WordScore { text: string; prob: number; start: number; end: number; phones: PhoneScore[]; [key: string]: unknown }
 export interface SentenceScore { prob: number; words: WordScore[]; [key: string]: unknown }
 

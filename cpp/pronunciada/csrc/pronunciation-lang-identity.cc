@@ -285,8 +285,12 @@ std::vector<std::string> LangIdentity::Classes(const Target &target) const {
 
 void LangIdentity::Evidence(const Target &target, const SoundVectors &sv,
                             std::vector<double> *s,
-                            std::vector<std::string> *cls) const {
+                            std::vector<std::string> *cls,
+                            std::vector<std::string> *rivals,
+                            std::vector<std::vector<float>> *posteriors) const {
   int32_t n = target.sounds.size();
+  if (rivals) rivals->assign(n, "");
+  if (posteriors) posteriors->assign(n, {});
   *cls = Classes(target);
   s->assign(n, kNaN);
   int32_t nc = classes_.size(), d = sv.dim, in = 2 * d;
@@ -327,11 +331,17 @@ void LangIdentity::Evidence(const Target &target, const SoundVectors &sv,
       for (int32_t j = 0; j != nc; ++j) z[j] = static_cast<float>(az[j]) + b_[j];
     }
     Softmax(&z);
+    if (posteriors) (*posteriors)[i] = z;
     auto lg = [](float p) { return std::log(std::min(std::max(p, 1e-9f), 1.0f)); };
     int32_t j = it->second;
     float best = -INFINITY;
     for (int32_t q = 0; q != nc; ++q) {
-      if (q != j) best = std::max(best, lg(z[q]));
+      if (q == j) continue;
+      const float candidate = lg(z[q]);
+      if (candidate > best) {
+        best = candidate;
+        if (rivals) (*rivals)[i] = classes_[q];
+      }
     }
     float v = lg(z[j]) - best;
     auto off = offset_.find((*cls)[i]);

@@ -141,6 +141,23 @@ std::string PronunciationResult::ToJson() const {
     for (int32_t j = 0; j != w.num_sounds; ++j) {
       const SoundScore &p = sounds[w.first_sound + j];
       os << (j ? ", " : "") << "{\"ipa\": \"" << JsonEscape(p.ipa) << "\", ";
+      if (!w.omitted && !p.rival_class.empty()) {
+        os << "\"expected_class\": \"" << JsonEscape(p.expected_class) << "\", ";
+        os << "\"rival_class\": \"" << JsonEscape(p.rival_class) << "\", ";
+        Num(os, "identity_margin", p.identity_margin);
+        os << "\"class_probs\": {";
+        for (size_t k = 0; k < p.class_probs.size(); ++k) {
+          const auto &entry = p.class_probs[k];
+          if (k) os << ", ";
+          os << "\"" << JsonEscape(entry.first) << "\": "
+             << FormatDouble("%.9g", entry.second);
+        }
+        os << "}, ";
+        if (p.identity_margin != 0.0) {
+          const auto &winner = p.identity_margin > 0.0 ? p.expected_class : p.rival_class;
+          os << "\"predicted_class\": \"" << JsonEscape(winner) << "\", ";
+        }
+      }
       Num(os, "prob", p.prob);
       Num(os, "p_lenient", p.prob_lenient);
       Num(os, "p_strict", p.prob_strict);

@@ -1063,8 +1063,13 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
   }
   if (sv.num_sounds && has_identity_) identity_.Evidence(target, sv, &id_s, &id_cls);
   std::vector<double> lid_s;
-  std::vector<std::string> lid_cls;
-  if (sv.num_sounds && has_lang_id_) lang_id_.Evidence(target, sv, &lid_s, &lid_cls);
+  std::vector<std::string> lid_cls, rivals;
+  std::vector<std::vector<float>> identity_probs;
+  if (sv.num_sounds && has_lang_id_) {
+    lang_id_.Evidence(target, sv, &lid_s, &lid_cls,
+                      lang_ == "ko" ? &rivals : nullptr,
+                      lang_ == "ko" ? &identity_probs : nullptr);
+  }
   // ---- tones and word stress, from the audio and the alignment
   PitchTrack track;
   std::vector<SyllableProsody> tones;
@@ -1849,6 +1854,26 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
     }
     r.warnings.push_back("none of the text's sounds was heard (noise or "
                          "silence); all scores are 0");
+  }
+  // Attach identity evidence only after omissions are known. A dropped
+  // slot has no frames of its own, even if a pooled vector is available.
+  if (!rivals.empty()) {
+    for (const auto &w : r.words) {
+      if (w.omitted) continue;
+      for (int32_t j = 0; j < w.num_sounds; ++j) {
+        const int32_t i = w.first_sound + j;
+        auto &p = r.sounds[i];
+        if (p.end <= p.start || rivals[i].empty() || !IsFinite(lid_s[i])) continue;
+        p.expected_class = lid_cls[i];
+        p.rival_class = rivals[i];
+        p.identity_margin = lid_s[i];
+        const auto &names = lang_id_.ClassNames();
+        p.class_probs.reserve(names.size());
+        for (size_t q = 0; q < names.size(); ++q) {
+          p.class_probs.emplace_back(names[q], identity_probs[i][q]);
+        }
+      }
+    }
   }
   // a word that was not said has no length to judge
   for (auto &w : r.words) {

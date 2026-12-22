@@ -99,3 +99,40 @@ sentence model.
 
 Apache-2.0. The model and data licences are listed in the project's
 [NOTICE](https://github.com/moglearn/pronunciada/blob/main/NOTICE).
+
+## Korean sound alternatives
+
+For an aligned, judged Korean sound, the identity head reports its preferred
+Korean class in both adapter modes. Use the per-phone fields from the same
+score call. No extra inference is needed.
+
+```js
+for (const word of result.words) {
+  for (const phone of word.phones) {
+    if (phone.predicted_class == null) continue;
+    console.log(phone.expected_class, phone.predicted_class,
+                phone.rival_class, phone.identity_margin);
+  }
+}
+```
+
+- `expected_class` is the Korean target category. For example, `tʃ`, `tʃ*`
+  and `tʃʰ` represent ㅈ, ㅉ and ㅊ. This label can differ from the IPA token.
+- `rival_class` is the strongest **other** class, even if the target wins.
+- `identity_margin` is log target support minus log rival support. Positive
+  favors the target, negative favors the rival. Near zero the choice is weak.
+- `predicted_class` is the winner. Exact ties leave this field absent.
+
+These optional fields are absent on omitted words, empty spans, unsupported
+sounds and languages without this Korean head. A low `prob` indicates low
+acceptability. It cannot tell you the probability of a particular substitution.
+The class prediction is limited to the Korean inventory and can be wrong.
+
+Each judged Korean phone also exposes the complete identity distribution in
+`class_probs`, a map from class to softmax probability (0–1, summing to
+approximately 1). These scores compare the supported Korean categories and
+are separate from the phone's acceptability probability. For a ranked list:
+
+```js
+const ranked = Object.entries(phone.class_probs ?? {}).sort((a, b) => b[1] - a[1]);
+```

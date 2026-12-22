@@ -76,6 +76,30 @@ async function main() {
     assert(typeof onResult.prob === 'number' && typeof offResult.prob === 'number',
       'score() must return a numeric sentence prob');
 
+    for (const result of [onResult, offResult]) {
+      const phones = result.words.flatMap(w => w.phones);
+      assert(phones.some(p => p.expected_class === 'ɯ'), 'Korean ㅡ must use its identity class');
+      for (const p of phones) {
+        if (p.expected_class == null) continue;
+        assert(p.end > p.start && p.rival_class && p.rival_class !== p.expected_class,
+          'the rival must be a different class on a nonempty sound');
+        assert(Number.isFinite(p.identity_margin), 'identity margin must be finite');
+        const entries = Object.entries(p.class_probs);
+        assert(entries.length > 2 && entries.every(([, v]) => Number.isFinite(v) && v >= 0 && v <= 1),
+          'class probabilities must be in range');
+        assert(Math.abs(entries.reduce((sum, [, v]) => sum + v, 0) - 1) < 1e-5,
+          'class probabilities must sum to one');
+        const other = Math.max(...entries.filter(([c]) => c !== p.expected_class).map(([, v]) => v));
+        assert(p.class_probs[p.rival_class] === other, 'strongest rival must match distribution');
+        const winner = p.identity_margin === 0 ? undefined :
+          (p.identity_margin > 0 ? p.expected_class : p.rival_class);
+        assert(p.predicted_class === winner, 'identity winner must agree with the margin');
+      }
+    }
+    const silent = onScorer.score(new Float32Array(16000), TARGET);
+    assert(silent.words.every(w => w.phones.every(p => p.rival_class == null && p.class_probs == null)),
+      'silence must not produce alternatives');
+
     // on == default: leaving the option out must be bit-identical to passing adapter: true.
     assert(onResult.prob === defaultResult.prob,
       `adapter:true (${onResult.prob}) must equal the default (${defaultResult.prob})`);
