@@ -183,7 +183,8 @@ const PronunciadaResult *PronunciadaScore(const PronunciadaScorer *scorer,
                                           const float *samples, int32_t n,
                                           int32_t sample_rate,
                                           const char *target_json,
-                                          float strictness) {
+                                          float strictness,
+                                          int32_t adapter) {
   try {
     if (!scorer || !scorer->impl) return ErrorResult("no scorer was given");
     if (!target_json) return ErrorResult("no target was given");
@@ -191,7 +192,7 @@ const PronunciadaResult *PronunciadaScore(const PronunciadaScorer *scorer,
     if (n > 0 && !samples) return ErrorResult("no samples were given");
     auto h = std::make_unique<ResultHolder>();
     h->r = scorer->impl->Score(samples, n, sample_rate, std::string(target_json),
-                               strictness);
+                               strictness, adapter != 0);
     Fill(h.get());
     return &h.release()->c;
   } catch (const std::exception &e) {

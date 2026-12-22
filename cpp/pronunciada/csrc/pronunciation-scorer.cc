@@ -200,20 +200,22 @@ const std::string &PronunciationScorer::Language() const {
 PronunciationResult PronunciationScorer::Score(const float *samples, int32_t n,
                                                int32_t sample_rate,
                                                const Target &target,
-                                               float strictness) const {
+                                               float strictness,
+                                               bool adapter) const {
   return Guarded<PronunciationResult>(
-      [&] { return impl_->Score(samples, n, sample_rate, target, strictness); });
+      [&] { return impl_->Score(samples, n, sample_rate, target, strictness, adapter); });
 }
 
 PronunciationResult PronunciationScorer::Score(const float *samples, int32_t n,
                                                int32_t sample_rate,
                                                const std::string &target_json,
-                                               float strictness) const {
+                                               float strictness,
+                                               bool adapter) const {
   return Guarded<PronunciationResult>([&] {
     Target target;
     PronunciationResult r;
     if (!ParseTarget(target_json, &target, &r.error)) return r;
-    return impl_->Score(samples, n, sample_rate, target, strictness);
+    return impl_->Score(samples, n, sample_rate, target, strictness, adapter);
   });
 }
 
@@ -226,9 +228,10 @@ PronunciationScorer::Prepared PronunciationScorer::Prepare(
 PronunciationResult PronunciationScorer::Finish(const Prepared &prepared,
                                                 const std::vector<ModelOutput> &outputs,
                                                 const Target &target,
-                                                float strictness) const {
+                                                float strictness,
+                                                bool adapter) const {
   return Guarded<PronunciationResult>(
-      [&] { return impl_->Finish(prepared, outputs, target, strictness); });
+      [&] { return impl_->Finish(prepared, outputs, target, strictness, adapter); });
 }
 
 PronunciationResult PronunciationScorer::ScorePosteriors(

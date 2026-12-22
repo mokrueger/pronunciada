@@ -10,6 +10,13 @@ Each release has full notes, with the measurements behind every change, on the
 - Audio passed as 32- or 64-bit integers that hold 16- or 24-bit samples no longer loads as near
   silence, and stereo whose two sides cancel out uses the louder side.
 
+## This fork (`@mokrueger/pronunciada`, `adapter-option` branch)
+
+- Experimental: a per-call option to skip the language's output adapter in the C++ scorer, exposed
+  through the WebAssembly build and the npm package as `scorer.score(samples, target, strictness, {
+  adapter: false })`. Default stays `adapter: true`, bit-identical to the unmodified scorer. Off the
+  downstream calibration: the calibrators were fitted on adapted posteriors.
+
 ## 1.4.1 (2026-12-17)
 
 - `timings`: more exact word and sound edges. A second small network (1.6 MB) places the same edges from

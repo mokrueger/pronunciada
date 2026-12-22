@@ -14,7 +14,7 @@
 //   const PronunciadaScorer *scorer = PronunciadaCreateScorer(&config);
 //   if (!scorer) { ... the reason is on standard error ... }
 //   const PronunciadaResult *r =
-//       PronunciadaScore(scorer, samples, n, 16000, target_json, 0.5f);
+//       PronunciadaScore(scorer, samples, n, 16000, target_json, 0.5f, 1);
 //   if (r && !r->error[0]) { ... r->prob, r->words[i].prob, r->sounds[j].prob ... }
 //   PronunciadaDestroyResult(r);
 //   PronunciadaDestroyScorer(scorer);
@@ -186,6 +186,13 @@ PRONUNCIADA_API const char *PronunciadaScorerLanguage(
 /// @param sample_rate  must be 16000
 /// @param target_json  the "pronunciada-target" version 1 JSON object
 /// @param strictness   0 lenient .. 1 strict; 0.5 is the default operating point
+/// @param adapter      1 (the default meaning, pass 1) runs the language's
+///                     output adapter, the released behaviour. 0 scores the
+///                     speech model's raw posteriors instead; a no-op for a
+///                     language whose bundle has none. Experimental: the
+///                     downstream calibrators were fitted on adapted
+///                     posteriors, so scores with the adapter off are off
+///                     their calibration.
 /// @return the result; free it with PronunciadaDestroyResult().
 ///
 /// On failure the result's `error` is not "" and says why: no scorer, no
@@ -196,7 +203,8 @@ PRONUNCIADA_API const char *PronunciadaScorerLanguage(
 /// memory left for the result itself.
 PRONUNCIADA_API const PronunciadaResult *PronunciadaScore(
     const PronunciadaScorer *scorer, const float *samples, int32_t n,
-    int32_t sample_rate, const char *target_json, float strictness);
+    int32_t sample_rate, const char *target_json, float strictness,
+    int32_t adapter);
 
 /// Frees a result. NULL is allowed. Does not fail.
 PRONUNCIADA_API void PronunciadaDestroyResult(const PronunciadaResult *result);

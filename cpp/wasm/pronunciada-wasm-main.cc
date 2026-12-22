@@ -185,12 +185,18 @@ void PronunciadaWasmSetOutput(void *h, int32_t k, const char *name,
   }
 }
 
-char *PronunciadaWasmFinish(void *h, float strictness) {
+// adapter: nonzero (the default meaning) runs the language's output
+// adapter, as released. 0 scores the speech model's raw posteriors instead;
+// a no-op for a language whose bundle has none. Experimental: the
+// downstream calibrators were fitted on adapted posteriors, so scores with
+// the adapter off are off their calibration.
+char *PronunciadaWasmFinish(void *h, float strictness, int32_t adapter) {
   External *e = static_cast<External *>(h);
   if (!e) return CopyOut("{\"error\": \"no scorer\"}");
   try {
     pronunciada::PronunciationResult r =
-        e->scorer->Finish(e->prepared, e->outputs, e->target, strictness);
+        e->scorer->Finish(e->prepared, e->outputs, e->target, strictness,
+                          adapter != 0);
     e->outputs.clear();
     return CopyOut(r.ToJson());
   } catch (...) {
@@ -204,9 +210,10 @@ char *PronunciadaWasmFinish(void *h, float strictness) {
 char *PronunciadaWasmScore(const PronunciadaScorer *scorer,
                            const float *samples, int32_t n,
                            int32_t sample_rate, const char *target_json,
-                           float strictness) {
+                           float strictness, int32_t adapter) {
   const PronunciadaResult *r =
-      PronunciadaScore(scorer, samples, n, sample_rate, target_json, strictness);
+      PronunciadaScore(scorer, samples, n, sample_rate, target_json, strictness,
+                       adapter);
   std::string json = r ? r->json : "{\"error\": \"no scorer or no target\"}";
   PronunciadaDestroyResult(r);
   return CopyOut(json);

@@ -63,6 +63,9 @@ Options:
                       needs --num-samples; in a list: a fourth and a fifth
                       column
   --num-samples N     length of the recording in samples, with --posteriors
+  --adapter 0         score the speech model's raw posteriors, skipping the language's output
+                      adapter (default: on; a no-op where the language has none). Experimental,
+                      off the package's calibration.
   --prosody 0         do not score tones or word stress: sound-based scores only
   --lead-in 0|1       lead-in recordings for short clips: 0 never, 1 also for
                       the languages that ship them as an option (default:
@@ -100,7 +103,7 @@ std::unique_ptr<pronunciada::AcousticModel> g_external_holder;
 const pronunciada::AcousticModel *g_external = nullptr;
 
 int RunJob(const pronunciada::PronunciationScorer &scorer, const Job &job,
-           float strictness, int repeat) {
+           float strictness, int repeat, bool adapter) {
   std::string target_json, error;
   if (!ReadFile(job.target, &target_json)) {
     fprintf(stderr, "cannot read %s\n", job.target.c_str());
@@ -138,10 +141,10 @@ int RunJob(const pronunciada::PronunciationScorer &scorer, const Job &job,
                                 sample_rate, target);
         std::vector<pronunciada::ModelOutput> outs;
         for (const auto &run : p.plan.runs) outs.push_back(g_external->Forward(run, p.outputs));
-        r = scorer.Finish(p, outs, target, strictness);
+        r = scorer.Finish(p, outs, target, strictness, adapter);
       } else {
         r = scorer.Score(samples.data(), static_cast<int32_t>(samples.size()),
-                         sample_rate, target, strictness);
+                         sample_rate, target, strictness, adapter);
       }
     }
   }
@@ -346,6 +349,7 @@ int Main(int argc, char *argv[]) {
   config.prosody = !opt.count("prosody") || opt["prosody"] != "0";
   if (opt.count("lead-in")) config.lead_in = atoi(opt["lead-in"].c_str());
   config.delivery = !opt.count("delivery") || opt["delivery"] != "0";
+  bool adapter_opt = !opt.count("adapter") || opt["adapter"] != "0";
   float strictness = 0.5f;
   if (opt.count("strictness")) {
     const std::string &v = opt["strictness"];
@@ -448,7 +452,7 @@ int Main(int argc, char *argv[]) {
     rc = Benchmark(*scorer, jobs, strictness, repeat, NowMs() - t_load,
                    config.num_threads);
   } else {
-    for (const Job &j : jobs) rc |= RunJob(*scorer, j, strictness, repeat);
+    for (const Job &j : jobs) rc |= RunJob(*scorer, j, strictness, repeat, adapter_opt);
   }
   // the model goes before ONNX Runtime's own static state does
   scorer.reset();

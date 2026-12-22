@@ -167,14 +167,19 @@ class PronunciationScorer {
   /// samples: mono, 16 kHz, in [-1, 1] (values outside are clipped; a value
   /// that is not a number counts as silence).
   /// strictness: 0 lenient .. 1 strict.
+  /// adapter: true (the default) runs the language's output adapter, the
+  /// released behaviour. false scores the speech model's raw posteriors
+  /// instead, skipping it; a no-op for a language whose bundle has none.
+  /// Experimental: the downstream calibrators were fitted on adapted
+  /// posteriors, so scores with the adapter off are off their calibration.
   PronunciationResult Score(const float *samples, int32_t n,
                             int32_t sample_rate, const Target &target,
-                            float strictness = 0.5f) const;
+                            float strictness = 0.5f, bool adapter = true) const;
 
   /// The same from the target's JSON text.
   PronunciationResult Score(const float *samples, int32_t n,
                             int32_t sample_rate, const std::string &target_json,
-                            float strictness = 0.5f) const;
+                            float strictness = 0.5f, bool adapter = true) const;
 
   /// Scoring with a speech model run by the caller, in two steps. Prepare
   /// returns the runs the model needs (features, and the frames of each run
@@ -190,9 +195,12 @@ class PronunciationScorer {
   };
   Prepared Prepare(const float *samples, int32_t n, int32_t sample_rate,
                    const Target &target) const;
+  /// adapter: see Score(); applied here, after the caller's model output is
+  /// combined, before alignment.
   PronunciationResult Finish(const Prepared &prepared,
                              const std::vector<ModelOutput> &outputs,
-                             const Target &target, float strictness = 0.5f) const;
+                             const Target &target, float strictness = 0.5f,
+                             bool adapter = true) const;
 
   /// Scores ready frame log-posteriors (already adapted): [num_frames, 127]
   /// row-major. For tests and the parity check; no speech model is run.

@@ -1,6 +1,6 @@
 {
-  "name": "pronunciada",
-  "version": "1.4.0",
+  "name": "@mokrueger/pronunciada",
+  "version": "1.4.0-adapter.1",
   "description": "Pronunciation scoring in the browser and Node: per sound, word and sentence, 10 languages, 52 MB model, runs on the device",
   "type": "module",
   "main": "./index.mjs",
@@ -38,13 +38,13 @@
   "homepage": "https://pronunciada.dev",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/moglearn/pronunciada.git",
+    "url": "git+https://github.com/mokrueger/pronunciada.git",
     "directory": "cpp/npm"
   },
   "bugs": "https://github.com/moglearn/pronunciada/issues",
   "license": "Apache-2.0",
   "scripts": {
     "prepack": "cp ../../LICENSE ../../NOTICE . && cp ../build-wasm-simd/wasm/pronunciada-module.mjs ../build-wasm-simd/wasm/pronunciada-module.wasm . && node scrub.mjs pronunciada-module.wasm",
-    "test": "node test/node.mjs"
+    "test": "node test/node.mjs && node test/adapter.mjs"
   }
 }

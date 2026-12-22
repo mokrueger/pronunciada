@@ -19,10 +19,22 @@ export interface PhoneScore { ipa: string; prob: number; start: number; end: num
 export interface WordScore { text: string; prob: number; start: number; end: number; phones: PhoneScore[]; [key: string]: unknown }
 export interface SentenceScore { prob: number; words: WordScore[]; [key: string]: unknown }
 
+export interface ScoreOptions {
+  /**
+   * false scores the speech model's raw posteriors instead of running the language's output
+   * adapter. Default true (the released behaviour); a no-op for a language whose bundle has no
+   * adapter. Experimental: the downstream calibrators were fitted on adapted posteriors, so
+   * scores with the adapter off are off their calibration.
+   */
+  adapter?: boolean;
+}
+
 export interface Scorer {
   readonly language: string;
   /** samples: mono, 16 kHz, in [-1, 1]. target: the output of pronunciada.core.phones_for in Python. */
-  score(samples: Float32Array, target: object | string, strictness?: number): SentenceScore;
+  score(samples: Float32Array, target: object | string, strictness?: number, options?: ScoreOptions): SentenceScore;
+  /** strictness left out, options passed in its place. */
+  score(samples: Float32Array, target: object | string, options: ScoreOptions): SentenceScore;
   free(): void;
 }
 

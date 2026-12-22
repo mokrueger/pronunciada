@@ -59,14 +59,17 @@ function createPronunciationScorer(Module, modelBytes, bundleBytes, numThreads) 
 
     // samples: Float32Array, mono, in [-1, 1]; sampleRate must be 16000.
     // target: the "pronunciada-target" object or its JSON text.
+    // adapter: false scores the raw posteriors instead of the language's
+    // adapted ones (default true; a no-op where the language has no adapter;
+    // experimental, off the downstream calibration).
     // Returns the result object ({prob, words: [{text, prob, phones: [...]}], ...})
     // or {error: "..."}.
-    score(samples, sampleRate, target, strictness) {
+    score(samples, sampleRate, target, strictness, adapter) {
       const text = typeof target === 'string' ? target : JSON.stringify(target);
       const p = alloc(samples.length * 4);
       Module.HEAPF32.set(samples, p / 4);
       try {
-        const out = withString(text, (t) => Module._PronunciadaWasmScore(handle, p, samples.length, sampleRate, t, strictness === undefined ? 0.5 : strictness));
+        const out = withString(text, (t) => Module._PronunciadaWasmScore(handle, p, samples.length, sampleRate, t, strictness === undefined ? 0.5 : strictness, adapter === false ? 0 : 1));
         const json = Module.UTF8ToString(out);
         Module._free(out);
         return JSON.parse(json);
@@ -133,7 +136,7 @@ function createThreadedPronunciationScorer(Module, ort, session, bundleBytes) {
     threaded: true,
 
     // as score() of createPronunciationScorer, but returns a Promise
-    async score(samples, sampleRate, target, strictness) {
+    async score(samples, sampleRate, target, strictness, adapter) {
       const text = typeof target === 'string' ? target : JSON.stringify(target);
       const ps = alloc(samples.length * 4);
       Module.HEAPF32.set(samples, ps / 4);
@@ -161,7 +164,7 @@ function createThreadedPronunciationScorer(Module, ort, session, bundleBytes) {
         for (const name of fetches) out[name].dispose && out[name].dispose();
       }
       const msModel = performance.now() - t0;
-      const r = JSON.parse(takeString(Module._PronunciadaWasmFinish(handle, strictness === undefined ? 0.5 : strictness)));
+      const r = JSON.parse(takeString(Module._PronunciadaWasmFinish(handle, strictness === undefined ? 0.5 : strictness, adapter === false ? 0 : 1)));
       if (r.timing_ms) r.timing_ms.model = msModel;
       return r;
     },

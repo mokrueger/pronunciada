@@ -46,13 +46,14 @@ class PronunciationScorer::Impl {
 
   PronunciationResult Score(const float *samples, int32_t n,
                             int32_t sample_rate, const Target &target,
-                            float strictness) const;
+                            float strictness, bool adapter) const;
 
   Prepared Prepare(const float *samples, int32_t n, int32_t sample_rate,
                    const Target &target) const;
   PronunciationResult Finish(const Prepared &prepared,
                              const std::vector<ModelOutput> &outputs,
-                             const Target &target, float strictness) const;
+                             const Target &target, float strictness,
+                             bool adapter) const;
 
   // samples / acoustic: the audio and the model's extra outputs when they are
   // available (the pitch-based evidence needs them); nullptr otherwise.

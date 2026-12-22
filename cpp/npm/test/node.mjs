@@ -20,6 +20,10 @@ function wav16k(buf) {
 }
 
 const dir = process.argv[2];
+if (!dir) {
+  console.log('skip: no fixture folder given (node test/node.mjs <folder> [langs...])');
+  process.exit(0);
+}
 const langs = process.argv.length > 3 ? process.argv.slice(3) : LANGUAGES;
 const model = new Uint8Array(readFileSync(`${dir}/model.onnx`));
 const out = {};

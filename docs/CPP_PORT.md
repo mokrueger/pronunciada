@@ -242,10 +242,13 @@ const PronunciadaScorer *PronunciadaCreateScorerFromBuffers(const PronunciadaSco
                                                             const void *bundle, uint64_t bundle_size);
 void PronunciadaDestroyScorer(const PronunciadaScorer *scorer);
 
-/* samples: mono, 16 kHz, in [-1, 1]. target_json: the "pronunciada-target" version 1 object. */
+/* samples: mono, 16 kHz, in [-1, 1]. target_json: the "pronunciada-target" version 1 object.
+   adapter: 1 (the released behaviour) runs the language's output adapter; 0 scores the speech
+   model's raw posteriors instead (this fork's `adapter-option` branch; experimental, off the
+   package's calibration; a no-op for a language whose bundle has none). */
 const PronunciadaResult *PronunciadaScore(const PronunciadaScorer *scorer, const float *samples,
                                           int32_t n, int32_t sample_rate, const char *target_json,
-                                          float strictness);
+                                          float strictness, int32_t adapter);
 void PronunciadaDestroyResult(const PronunciadaResult *result);
 ```
 

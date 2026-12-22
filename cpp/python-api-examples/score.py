@@ -49,7 +49,7 @@ def load(path: str):
     lib.PronunciadaCreateScorer.argtypes = [POINTER(Config)]
     lib.PronunciadaDestroyScorer.argtypes = [c_void_p]
     lib.PronunciadaScore.restype = POINTER(Result)
-    lib.PronunciadaScore.argtypes = [c_void_p, POINTER(c_float), c_int32, c_int32, c_char_p, c_float]
+    lib.PronunciadaScore.argtypes = [c_void_p, POINTER(c_float), c_int32, c_int32, c_char_p, c_float, c_int32]
     lib.PronunciadaDestroyResult.argtypes = [POINTER(Result)]
     return lib
 
@@ -70,6 +70,9 @@ def main():
     ap.add_argument("--wav", required=True)
     ap.add_argument("--target", required=True)
     ap.add_argument("--strictness", type=float, default=0.5)
+    ap.add_argument("--adapter", type=int, default=1,
+                    help="1 (default): run the language's output adapter. 0: score raw posteriors "
+                         "(experimental, off the calibration; a no-op where the language has none)")
     a = ap.parse_args()
 
     lib = load(a.lib)
@@ -81,7 +84,7 @@ def main():
     buf = (c_float * len(samples))(*samples)
     with open(a.target, "rb") as f:
         target = f.read()
-    res = lib.PronunciadaScore(scorer, buf, len(samples), rate, target, a.strictness)
+    res = lib.PronunciadaScore(scorer, buf, len(samples), rate, target, a.strictness, a.adapter)
     if not res:
         raise SystemExit("out of memory")
     r = res.contents

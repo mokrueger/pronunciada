@@ -9,11 +9,11 @@ sample recordings of the project (one per language) it returns the same scores a
 package, to four decimals. Try it: [demo.pronunciada.dev](https://demo.pronunciada.dev).
 
 ```bash
-npm install pronunciada
+npm install @mokrueger/pronunciada
 ```
 
 ```js
-import { createScorer, to16k } from 'pronunciada';
+import { createScorer, to16k } from '@mokrueger/pronunciada';
 
 const scorer = await createScorer({ lang: 'en' });        // downloads the model and the language file once
 
@@ -61,9 +61,10 @@ If your bundler moves the `.wasm` file, say where it is: `createScorer({ ..., lo
 
 - `createScorer({ lang, model?, bundle?, threads?, onProgress?, locateFile? })` resolves to a scorer.
   Languages: `de en es fr it ja ko pt ru zh`.
-- `scorer.score(samples, target, strictness = 0.5)`: `samples` is a mono `Float32Array` at 16 kHz in
-  [-1, 1]. Returns `{ prob, scores, completeness, warnings, words: [{ text, prob, start, end, omitted,
-  phones: [{ ipa, prob, start, end }] }] }`. Throws an `Error` for a target it cannot read.
+- `scorer.score(samples, target, strictness = 0.5, options = {})`: `samples` is a mono `Float32Array`
+  at 16 kHz in [-1, 1]. `options.adapter` is described below. Returns `{ prob, scores, completeness,
+  warnings, words: [{ text, prob, start, end, omitted, phones: [{ ipa, prob, start, end }] }] }`.
+  Throws an `Error` for a target it cannot read.
 - `scorer.free()` releases its memory.
 - `to16k(audioBuffer)`: a browser `AudioBuffer` as mono 16 kHz samples.
 
@@ -71,6 +72,22 @@ If your bundler moves the `.wasm` file, say where it is: `createScorer({ ..., lo
 
 An 11 second recording is scored in about 0.75 s in Node on a laptop with one thread. One language
 needs about 300 MB of memory while a recording is scored. Use one scorer from one place at a time.
+
+## Adapter option (experimental)
+
+Most languages' bundle carries a small adapter that corrects the speech model's raw output before
+it is scored, trained on native speech. `score(samples, target, strictness, { adapter: false })`
+skips it and scores the raw posteriors instead. It is a no-op for a language whose bundle has none.
+
+This is experimental and off the package's calibration: the downstream calibrators (the models that
+turn evidence into the reported probabilities) were fitted on adapted posteriors, so scores with
+the adapter off are not on the same scale as the default. Default is `adapter: true`, unchanged from
+the released behaviour.
+
+```js
+const onAdapter = scorer.score(samples, target);                          // default: adapter on
+const offAdapter = scorer.score(samples, target, 0.5, { adapter: false });
+```
 
 ## Not in this build
 

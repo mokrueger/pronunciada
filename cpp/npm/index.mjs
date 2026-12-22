@@ -107,12 +107,23 @@ export async function createScorer(options = {}) {
 
     // samples: Float32Array, mono, 16 kHz, in [-1, 1].
     // target: what `pronunciada.core.phones_for(text, lang)` returns in Python (object or JSON text).
-    // strictness: 0 to 1, as in the Python package (default 0.5).
+    // strictness: 0 to 1, as in the Python package (default 0.5). Accepted where `options` used to go,
+    // for callers already passing it positionally.
+    // options.adapter: false scores the speech model's raw posteriors instead of running the
+    // language's output adapter (default true; a no-op for a language whose bundle has none).
+    // Experimental: the downstream calibrators were fitted on adapted posteriors, so scores with the
+    // adapter off are off their calibration.
     // Returns {prob, words: [{text, prob, start, end, phones: [...]}], ...}. Throws on a bad target.
-    score(samples, target, strictness = 0.5) {
+    score(samples, target, strictness = 0.5, options = {}) {
       if (freed) throw new Error('this scorer was freed');
       if (!(samples instanceof Float32Array)) throw new TypeError('samples must be a Float32Array');
+      // backward-compatible: score(samples, target, { adapter: false }), strictness left out
+      if (strictness !== null && typeof strictness === 'object') {
+        options = strictness;
+        strictness = 0.5;
+      }
       if (typeof strictness !== 'number' || Number.isNaN(strictness)) throw new TypeError('strictness must be a number from 0 to 1');
+      const adapter = options.adapter !== false;
       const text = typeof target === 'string' ? target : JSON.stringify(target);
       const n = Module.lengthBytesUTF8(text) + 1;
       const pt = alloc(n);
@@ -121,7 +132,7 @@ export async function createScorer(options = {}) {
       try {
         ps = alloc(Math.max(samples.length, 1) * 4);
         Module.HEAPF32.set(samples, ps / 4);
-        const out = Module._PronunciadaWasmScore(handle, ps, samples.length, 16000, pt, strictness);
+        const out = Module._PronunciadaWasmScore(handle, ps, samples.length, 16000, pt, strictness, adapter ? 1 : 0);
         const json = Module.UTF8ToString(out);
         Module._free(out);
         const result = JSON.parse(json);

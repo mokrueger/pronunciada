@@ -723,7 +723,8 @@ PronunciationResult PronunciationScorer::Impl::Score(const float *samples,
                                                      int32_t n,
                                                      int32_t sample_rate,
                                                      const Target &target,
-                                                     float strictness) const {
+                                                     float strictness,
+                                                     bool adapter) const {
   PronunciationResult r;
   if (!model_) {
     r.error = "this scorer was created without a speech model";
@@ -738,7 +739,7 @@ PronunciationResult PronunciationScorer::Impl::Score(const float *samples,
   std::vector<ModelOutput> outs;
   for (const ModelRun &run : p.plan.runs) outs.push_back(model_->Forward(run, p.outputs));
   double ms_model = NowMs() - t0;
-  r = Finish(p, outs, target, strictness);
+  r = Finish(p, outs, target, strictness, adapter);
   r.ms_model = ms_model;
   return r;
 }
@@ -746,7 +747,8 @@ PronunciationResult PronunciationScorer::Impl::Score(const float *samples,
 PronunciationResult PronunciationScorer::Impl::Finish(const Prepared &p,
                                                       const std::vector<ModelOutput> &outputs,
                                                       const Target &target,
-                                                      float strictness) const {
+                                                      float strictness,
+                                                      bool adapter) const {
   PronunciationResult r;
   if (!p.error.empty()) {
     r.error = p.error;
@@ -766,7 +768,7 @@ PronunciationResult PronunciationScorer::Impl::Finish(const Prepared &p,
     return r;
   }
   double t1 = NowMs();
-  if (has_adapter_) {
+  if (has_adapter_ && adapter) {
     adapter_.Apply(&ac.log_probs, ac.num_frames, ac.vocab);
     if (!ac.log_probs_alone.empty()) {
       adapter_.Apply(&ac.log_probs_alone, ac.num_frames, ac.vocab);
